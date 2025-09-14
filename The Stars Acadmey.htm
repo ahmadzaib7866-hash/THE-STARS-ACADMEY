@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>🌟 THE STARS ACADEMY (Web)</title>
+  <style>
+    :root{
+      --bg:#0e1720; --card:#12202a; --text:#E7F0F5; --primary:#FFD700; --accent:#4CAF50; --info:#2196F3; --danger:#F44336;
+      --pad:14px; --radius:12px; --gap:12px; --fw-bold:700;
+      --scale:1;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Segoe UI, system-ui, -apple-system, Roboto, "Helvetica Neue", Arial;color:var(--text);background:var(--bg)}
+    .app{display:flex;min-height:100vh}
+    .sidebar{width:260px;background:var(--card);padding:24px;display:flex;flex-direction:column;gap:10px}
+    .logo{font-size:20px;font-weight:700;color:var(--primary);margin-bottom:6px}
+    .btn{background:transparent;border:0;padding:10px 12px;text-align:left;border-radius:8px;color:var(--text);cursor:pointer}
+    .btn:hover{background:rgba(255,255,255,0.03)}
+    .btn.primary{background:linear-gradient(90deg,var(--primary),#e5b800);color:#0b0b0b;font-weight:700}
+    .content{flex:1;padding:20px}
+    .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .cards{display:flex;gap:12px;margin-bottom:18px}
+    .card{background:var(--card);padding:18px;border-radius:12px;flex:1}
+    .card h3{margin:0;color:var(--bg);}
+    .search-row{display:flex;gap:8px;margin-bottom:8px}
+    input[type=text], input[type=password], select{background:var(--card);border:1px solid rgba(255,255,255,0.03);padding:10px;border-radius:8px;color:var(--text);min-width:0}
+    table{width:100%;border-collapse:collapse;background:var(--card);border-radius:8px;overflow:hidden}
+    th,td{padding:10px;text-align:left;border-bottom:1px solid rgba(255,255,255,0.02)}
+    th{background:rgba(255,255,255,0.02)}
+    .row-actions button{margin-right:6px}
+    .footer-actions{display:flex;gap:10px;justify-content:flex-end}
+    .hidden{display:none}
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center}
+    .modal{background:var(--card);padding:18px;border-radius:10px;min-width:320px;max-width:720px}
+    label{display:block;margin-top:8px;font-size:13px}
+    .small{font-size:12px;color:rgba(231,240,245,0.7)}
+    .topbar-actions{display:flex;gap:8px}
+    .linklike{background:transparent;border:0;color:var(--text);cursor:pointer}
+    .danger{color:var(--danger)}
+    /* responsive */
+    @media (max-width:800px){.sidebar{display:none}.app{flex-direction:column}.content{padding:12px}}
+  </style>
+</head>
+<body>
+  <!-- Simple single-file web app that stores data in localStorage. No server required. -->
+  <div id="login-screen" style="padding:28px;max-width:520px;margin:40px auto;background:var(--card);border-radius:12px;">
+    <h1 style="margin:0;color:var(--primary)">🌟 THE STARS ACADEMY</h1>
+    <p class="small">Web single-file version — stores data locally in your browser.</p>
+    <div style="margin-top:18px">
+      <label>Username</label>
+      <input id="login-username" type="text" value="admin" />
+      <label>Password</label>
+      <input id="login-password" type="password" value="123" />
+      <div style="margin-top:12px;display:flex;gap:8px;">
+        <button id="btn-login" class="btn primary">Login</button>
+        <button id="btn-demo" class="btn">Use Demo Data</button>
+      </div>
+      <p class="small" style="margin-top:12px">Default admin: <strong>admin</strong> / <strong>123</strong></p>
+    </div>
+  </div>
+
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="logo">🌟 THE STARS ACADEMY</div>
+      <button class="btn" data-view="dashboard">Dashboard Home</button>
+      <button class="btn" data-view="teachers">Teachers</button>
+      <button class="btn" data-view="children">Children</button>
+      <div style="flex:1"></div>
+      <button class="btn" id="btn-backup">Backup (Export JSON)</button>
+      <input id="file-restore" class="hidden" type="file" accept="application/json" />
+      <button class="btn" id="btn-restore">Restore (Import JSON)</button>
+      <button class="btn" id="btn-export-teachers">Export Teachers CSV</button>
+      <button class="btn" id="btn-export-children">Export Children CSV</button>
+      <button class="btn" id="btn-change-pw">Change Password</button>
+      <button class="btn" id="btn-logout">Logout</button>
+    </aside>
+
+    <main class="content">
+      <div class="header">
+        <div>
+          <h2 id="page-title">Dashboard</h2>
+          <div class="small">Manage teachers, children, backup, and restore</div>
+        </div>
+        <div class="topbar-actions">
+          <div id="current-user" class="small">admin</div>
+        </div>
+      </div>
+
+      <!-- Dashboard -->
+      <div id="view-dashboard">
+        <div class="cards">
+          <div class="card"><div class="small">Teachers</div><h3 id="count-teachers">0</h3></div>
+          <div class="card"><div class="small">Children</div><h3 id="count-children">0</h3></div>
+        </div>
+        <div style="display:flex;gap:12px;">
+          <div style="flex:1;background:var(--card);padding:12px;border-radius:10px">
+            <div class="small">Recent Teachers</div>
+            <table id="recent-teachers"><thead><tr><th>ID</th><th>Name</th><th>Subject</th></tr></thead><tbody></tbody></table>
+          </div>
+          <div style="flex:1;background:var(--card);padding:12px;border-radius:10px">
+            <div class="small">Recent Children</div>
+            <table id="recent-children"><thead><tr><th>ID</th><th>Name</th><th>Grade</th></tr></thead><tbody></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Teachers view -->
+      <div id="view-teachers" class="hidden">
+        <div class="search-row">
+          <input id="search-teachers" type="text" placeholder="Search by name..." />
+          <button id="btn-search-teachers" class="btn">Search</button>
+          <div style="flex:1"></div>
+          <button id="btn-add-teacher" class="btn primary">Add Teacher</button>
+        </div>
+        <table id="table-teachers"><thead><tr><th>ID</th><th>Name</th><th>Subject</th><th>Actions</th></tr></thead><tbody></tbody></table>
+      </div>
+
+      <!-- Children view -->
+      <div id="view-children" class="hidden">
+        <div class="search-row">
+          <input id="search-children" type="text" placeholder="Search by name..." />
+          <button id="btn-search-children" class="btn">Search</button>
+          <div style="flex:1"></div>
+          <button id="btn-add-child" class="btn primary">Add Child</button>
+        </div>
+        <table id="table-children"><thead><tr><th>ID</th><th>Name</th><th>Grade</th><th>Actions</th></tr></thead><tbody></tbody></table>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Modals -->
+  <div id="modal-root" class="hidden"></div>
+
+  <script>
+    // Simple localStorage-backed single-file app
+    const LS_USERS = 'tsa_users';
+    const LS_TEACHERS = 'tsa_teachers';
+    const LS_CHILDREN = 'tsa_children';
+    const LS_ADMIN_PW = 'tsa_admin_pw';
+
+    function uid(){return Date.now() + Math.floor(Math.random()*999)}
+
+    // init default data
+    function readJSON(key){try{return JSON.parse(localStorage.getItem(key))||[];}catch(e){return []}}
+    function saveJSON(key,val){localStorage.setItem(key, JSON.stringify(val))}
+
+    if(!localStorage.getItem(LS_USERS)){
+      saveJSON(LS_USERS,[{username:'admin'}]);
+      localStorage.setItem(LS_ADMIN_PW,'123');
+    }
+    if(!localStorage.getItem(LS_TEACHERS)) saveJSON(LS_TEACHERS,[]);
+    if(!localStorage.getItem(LS_CHILDREN)) saveJSON(LS_CHILDREN,[]);
+
+    // UI refs
+    const loginScreen = document.getElementById('login-screen');
+    const app = document.getElementById('app');
+    const pageTitle = document.getElementById('page-title');
+    const currentUserLabel = document.getElementById('current-user');
+
+    const views = {
+      dashboard: document.getElementById('view-dashboard'),
+      teachers: document.getElementById('view-teachers'),
+      children: document.getElementById('view-children')
+    };
+
+    // auth
+    function checkAuth(user,pw){
+      const users = readJSON(LS_USERS);
+      const storedPw = localStorage.getItem(LS_ADMIN_PW) || '123';
+      return users.some(u=>u.username===user) && pw===storedPw;
+    }
+
+    document.getElementById('btn-login').addEventListener('click', ()=>{
+      const u = document.getElementById('login-username').value.trim();
+      const p = document.getElementById('login-password').value;
+      if(!u||!p){alert('Enter username and password');return}
+      if(checkAuth(u,p)){
+        loginScreen.classList.add('hidden'); app.classList.remove('hidden'); currentUserLabel.textContent = u; goTo('dashboard'); renderAll();
+      } else alert('Invalid username or password');
+    });
+
+    document.getElementById('btn-demo').addEventListener('click', ()=>{
+      // populate some demo data
+      const t = [{id:uid(),name:'Alice Johnson',subject:'Math'},{id:uid(),name:'Bob Carter',subject:'Science'}];
+      const c = [{id:uid(),name:'Liam Smith',grade:'1'},{id:uid(),name:'Maya Ahmed',grade:'2'}];
+      saveJSON(LS_TEACHERS,t); saveJSON(LS_CHILDREN,c); alert('Demo data added');
+    });
+
+    document.querySelectorAll('.sidebar .btn[data-view]').forEach(b=>b.addEventListener('click',()=>goTo(b.dataset.view)));
+
+    function goTo(view){
+      pageTitle.textContent = view.charAt(0).toUpperCase()+view.slice(1);
+      Object.keys(views).forEach(k=>views[k].classList.add('hidden'));
+      views[view].classList.remove('hidden');
+      renderAll();
+    }
+
+    // render functions
+    function renderAll(){renderCounts();renderRecent();renderTeachers();renderChildren();}
+    function renderCounts(){
+      const t = readJSON(LS_TEACHERS).length; const c = readJSON(LS_CHILDREN).length;
+      document.getElementById('count-teachers').textContent = t; document.getElementById('count-children').textContent = c;
+    }
+    function renderRecent(){
+      const tre = readJSON(LS_TEACHERS).slice(-8).reverse(); const cre = readJSON(LS_CHILDREN).slice(-8).reverse();
+      const tBody = document.querySelector('#recent-teachers tbody'); tBody.innerHTML=''; tre.forEach(r=>{tBody.innerHTML+=`<tr><td>${r.id}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.subject)}</td></tr>`});
+      const cBody = document.querySelector('#recent-children tbody'); cBody.innerHTML=''; cre.forEach(r=>{cBody.innerHTML+=`<tr><td>${r.id}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.grade)}</td></tr>`});
+    }
+
+    function renderTeachers(filter=''){
+      const rows = readJSON(LS_TEACHERS).filter(r=>r.name.toLowerCase().includes(filter.toLowerCase())).sort((a,b)=>b.id-a.id);
+      const tb = document.querySelector('#table-teachers tbody'); tb.innerHTML=''; rows.forEach(r=>{
+        tb.innerHTML += `<tr><td>${r.id}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.subject)}</td><td class="row-actions"><button onclick="editTeacher('${r.id}')">Edit</button><button onclick="deleteTeacher('${r.id}')" class="danger">Delete</button></td></tr>`;
+      });
+    }
+
+    function renderChildren(filter=''){
+      const rows = readJSON(LS_CHILDREN).filter(r=>r.name.toLowerCase().includes(filter.toLowerCase())).sort((a,b)=>b.id-a.id);
+      const tb = document.querySelector('#table-children tbody'); tb.innerHTML=''; rows.forEach(r=>{
+        tb.innerHTML += `<tr><td>${r.id}</td><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.grade)}</td><td class="row-actions"><button onclick="editChild('${r.id}')">Edit</button><button onclick="deleteChild('${r.id}')" class="danger">Delete</button></td></tr>`;
+      });
+    }
+
+    // search
+    document.getElementById('btn-search-teachers').addEventListener('click', ()=>{renderTeachers(document.getElementById('search-teachers').value)});
+    document.getElementById('btn-search-children').addEventListener('click', ()=>{renderChildren(document.getElementById('search-children').value)});
+
+    // add flows
+    document.getElementById('btn-add-teacher').addEventListener('click', ()=>openModal('Add Teacher',[{label:'Name',id:'tname'},{label:'Subject',id:'tsub'}],(vals)=>{
+      const t = readJSON(LS_TEACHERS); t.push({id:uid(),name:vals.tname,subject:vals.tsub}); saveJSON(LS_TEACHERS,t); renderAll();
+    }));
+
+    document.getElementById('btn-add-child').addEventListener('click', ()=>openModal('Add Child',[{label:'Name',id:'cname'},{label:'Grade',id:'cgrade'}],(vals)=>{
+      const c = readJSON(LS_CHILDREN); c.push({id:uid(),name:vals.cname,grade:vals.cgrade}); saveJSON(LS_CHILDREN,c); renderAll();
+    }));
+
+    // expose edit/delete functions globally
+    window.editTeacher = function(id){
+      const t = readJSON(LS_TEACHERS); const rec = t.find(r=>String(r.id)===String(id)); if(!rec){alert('Not found');return}
+      openModal('Edit Teacher',[{label:'Name',id:'tname'},{label:'Subject',id:'tsub'}],(vals)=>{rec.name=vals.tname; rec.subject=vals.tsub; saveJSON(LS_TEACHERS,t); renderAll();}, {tname:rec.name, tsub:rec.subject});
+    }
+    window.deleteTeacher = function(id){ if(!confirm('Delete this teacher?')) return; let t = readJSON(LS_TEACHERS); t = t.filter(r=>String(r.id)!==String(id)); saveJSON(LS_TEACHERS,t); renderAll(); }
+
+    window.editChild = function(id){
+      const c = readJSON(LS_CHILDREN); const rec = c.find(r=>String(r.id)===String(id)); if(!rec){alert('Not found');return}
+      openModal('Edit Child',[{label:'Name',id:'cname'},{label:'Grade',id:'cgrade'}],(vals)=>{rec.name=vals.cname; rec.grade=vals.cgrade; saveJSON(LS_CHILDREN,c); renderAll();}, {cname:rec.name, cgrade:rec.grade});
+    }
+    window.deleteChild = function(id){ if(!confirm('Delete this child?')) return; let c = readJSON(LS_CHILDREN); c = c.filter(r=>String(r.id)!==String(id)); saveJSON(LS_CHILDREN,c); renderAll(); }
+
+    // backup / restore
+    document.getElementById('btn-backup').addEventListener('click', ()=>{
+      const data = {teachers:readJSON(LS_TEACHERS), children:readJSON(LS_CHILDREN), users:readJSON(LS_USERS), admin_pw:localStorage.getItem(LS_ADMIN_PW)};
+      const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='the_stars_academy_backup.json'; a.click(); URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btn-restore').addEventListener('click', ()=>document.getElementById('file-restore').click());
+    document.getElementById('file-restore').addEventListener('change', (ev)=>{
+      const f = ev.target.files[0]; if(!f) return; const reader = new FileReader(); reader.onload = ()=>{
+        try{ const data = JSON.parse(reader.result); if(confirm('This will replace your current local data. Continue?')){
+          if(data.teachers) saveJSON(LS_TEACHERS,data.teachers); if(data.children) saveJSON(LS_CHILDREN,data.children); if(data.users) saveJSON(LS_USERS,data.users); if(data.admin_pw) localStorage.setItem(LS_ADMIN_PW,data.admin_pw); alert('Restore complete.'); renderAll(); }
+        }catch(e){alert('Invalid JSON file')}
+      }; reader.readAsText(f);
+    });
+
+    // export CSV
+    function downloadCSV(filename, rows, headers){
+      const lines = [headers.join(',')].concat(rows.map(r=>headers.map(h=>`"${(r[h]||'').toString().replace(/"/g,'""')}"`).join(',')));
+      const blob = new Blob([lines.join('\n')], {type:'text/csv'}); const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=filename; a.click(); URL.revokeObjectURL(url);
+    }
+    document.getElementById('btn-export-teachers').addEventListener('click', ()=>{
+      const t = readJSON(LS_TEACHERS); downloadCSV('teachers.csv', t.map(r=>({id:r.id,name:r.name,subject:r.subject})), ['id','name','subject']);
+    });
+    document.getElementById('btn-export-children').addEventListener('click', ()=>{
+      const c = readJSON(LS_CHILDREN); downloadCSV('children.csv', c.map(r=>({id:r.id,name:r.name,grade:r.grade})), ['id','name','grade']);
+    });
+
+    // change password
+    document.getElementById('btn-change-pw').addEventListener('click', ()=>{
+      openModal('Change Password',[{label:'Username (admin)',id:'u'},{label:'Current Password',id:'cur',type:'password'},{label:'New Password',id:'nw',type:'password'}],(vals)=>{
+        const users = readJSON(LS_USERS); if(!users.some(x=>x.username===vals.u)){alert('Username not found');return}
+        const stored = localStorage.getItem(LS_ADMIN_PW)||'123'; if(vals.cur!==stored){alert('Current password incorrect');return}
+        localStorage.setItem(LS_ADMIN_PW, vals.nw); alert('Password changed');
+      }, {u:'admin'});
+    });
+
+    // logout
+    document.getElementById('btn-logout').addEventListener('click', ()=>{ if(confirm('Logout?')){app.classList.add('hidden'); loginScreen.classList.remove('hidden'); } });
+
+    // modal helper
+    function openModal(title, fields, onSave, prefill={}){
+      const root = document.getElementById('modal-root'); root.innerHTML = '';
+      const backdrop = document.createElement('div'); backdrop.className='modal-backdrop';
+      const modal = document.createElement('div'); modal.className='modal';
+      modal.innerHTML = `<h3 style="margin:0;color:var(--primary)">${escapeHtml(title)}</h3>`;
+      const form = document.createElement('div'); form.style.marginTop='8px';
+      const inputs = {};
+      fields.forEach(f=>{
+        const lab = document.createElement('label'); lab.textContent = f.label; form.appendChild(lab);
+        const inp = document.createElement('input'); inp.type = f.type==='password' ? 'password' : 'text'; inp.id = f.id; inp.value = prefill[f.id]||''; inp.style.width='100%'; form.appendChild(inp); inputs[f.id]=inp;
+      });
+      modal.appendChild(form);
+      const actions = document.createElement('div'); actions.style.marginTop='12px'; actions.style.display='flex'; actions.style.justifyContent='flex-end';
+      const cancel = document.createElement('button'); cancel.textContent='Cancel'; cancel.className='btn'; cancel.onclick=()=>{document.getElementById('modal-root').classList.add('hidden'); document.getElementById('modal-root').innerHTML='';};
+      const save = document.createElement('button'); save.textContent='Save'; save.className='btn primary'; save.onclick=()=>{
+        const vals = {}; for(const k in inputs) vals[k]=inputs[k].value.trim(); // basic validation
+        if(Object.values(vals).some(v=>v==='')){alert('All fields required');return}
+        onSave(vals); document.getElementById('modal-root').classList.add('hidden'); document.getElementById('modal-root').innerHTML='';
+      };
+      actions.appendChild(cancel); actions.appendChild(save); modal.appendChild(actions); backdrop.appendChild(modal); root.appendChild(backdrop); root.classList.remove('hidden');
+    }
+
+    // helpers
+    function escapeHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+    // initial render
+    renderAll();
+
+  </script>
+</body>
+</html>
